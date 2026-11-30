@@ -1,23 +1,27 @@
-from recognize.rec import *
-from response.init import *
-import os
-import asyncio
+from recognize.rec import record_and_recognize_audio
+from response.init import list_tolking, tts_engine
+import requests
 
-
-#Good dumplings are very very tasty
 API_URL = 'http://127.0.0.1:5002/check/'
+
 while True:
-    # старт записи речи с последующим выводом распознанной речи 
-    if requests.get(API_URL).status_code == 200:
+    # Якщо API-сервер активний — слухаємо голос
+    try:
+        status = requests.get(API_URL, timeout=2)
+    except requests.RequestException:
+        continue
+
+    if status.status_code == 200:
         voice_input = record_and_recognize_audio()
         print(voice_input)
+
         if voice_input == 'стоп':
             break
-        else:
-            for tolk in list_tolking:
-                for req in tolk.request:
-                    if req in voice_input:
-                        tolk.response(voice_input)
-                        break
 
-        tts_engine.runAndWait()
+        for handler in list_tolking:
+            for trigger in handler.request:
+                if trigger in voice_input:
+                    handler.response(voice_input)
+                    break
+
+    tts_engine.runAndWait()

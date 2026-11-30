@@ -2,43 +2,31 @@ from response.main import *
 from bs4 import BeautifulSoup
 import requests
 
+NEWS_SOURCES = [
+    ('https://www.pravda.com.ua/rus/news/', 'div', 'article_header'),
+    ('https://tsn.ua/', 'div', 'l-sidebar__gap'),
+    ('https://www.unian.ua/', 'a', 'main-unit__title'),
+]
+
+
+def fetch_news(url, tag, class_name):
+    try:
+        result = requests.get(url, timeout=5)
+        result.raise_for_status()
+        soup = BeautifulSoup(result.text, 'html.parser')
+        element = soup.find(tag, class_=class_name)
+        return element.text.strip() if element else 'Новину не знайдено.'
+    except Exception:
+        return f'Не вдалося отримати новини з {url}'
+
 
 def news_response(voice_input):
-    n1 = news1()
-    n2 = news2()
-    n3 = news3()
-    n4 = news4()
-    tts_engine.say(n1)
-    tts_engine.say(n2)
-    tts_engine.say(n3)
-    tts_engine.say(n4)
+    for url, tag, cls in NEWS_SOURCES:
+        text = fetch_news(url, tag, cls)
+        tts_engine.say(text)
 
-    
-def news1():
-    result = requests.get("https://www.pravda.com.ua/rus/news/")
-    soup = BeautifulSoup(result.text, 'html.parser')
-    news = soup.find('div', class_='article_header')
-    return news.text
-def news2():
-    result = requests.get("https://tsn.ua/")
-    soup = BeautifulSoup(result.text, 'html.parser')
-    news = soup.find('div', class_="l-sidebar__gap")
-    return news.text
-def news3():
-    res = requests.get('https://www.unian.ua/?utm_source=siteua&utm_medium=siteua&utm_campaign=siteua')
-    soup = BeautifulSoup(res.text, 'html.parser')
-    
-    capt = soup.find('a', class_ = 'main-unit__title').text
-    
-    return capt
-def news4():
-    result = requests.get("https://www.pravda.com.ua/news/2023/04/1/7395981/")
-    soup = BeautifulSoup(result.text,"html.parser")
-    news_caption = soup.find('h1', class_ = 'post_title')
-    news_time = soup.find('div', class_ = 'post_time')
-    return f'''{news_caption.text}
-    {news_time.text}'''
 
 list_tolking.append(Tolking(
-    ['новости'],
-    news_response))
+    ['новини'],
+    news_response
+))
